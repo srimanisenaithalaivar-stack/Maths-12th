@@ -1,0 +1,95 @@
+name: Publish Prebuilt Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "apk-distribution/app-debug.apk"
+      - "apk-distribution/app-debug.apk.sha256"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish-apk:
+    name: Validate & Publish Debug APK Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate APK archive and SHA-256 checksum
+        id: validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_DIR="apk-distribution"
+          APK_FILE="${APK_DIR}/app-debug.apk"
+          SHA_FILE="${APK_DIR}/app-debug.apk.sha256"
+
+          test -f "$APK_FILE" || { echo "::error::Missing $APK_FILE"; exit 1; }
+          test -s "$APK_FILE" || { echo "::error::$APK_FILE is empty"; exit 1; }
+          test -f "$SHA_FILE" || { echo "::error::Missing $SHA_FILE"; exit 1; }
+
+          (cd "$APK_DIR" && sha256sum -c "app-debug.apk.sha256")
+          unzip -t "$APK_FILE" > /dev/null
+
+          APK_BYTES=$(stat -c '%s' "$APK_FILE")
+          APK_SIZE_HR=$(numfmt --to=iec-i --suffix=B "$APK_BYTES" 2>/dev/null || echo "${APK_BYTES} bytes")
+          ACTUAL_SHA=$(sha256sum "$APK_FILE" | awk '{print $1}')
+
+          echo "apk_size=${APK_SIZE_HR} (${APK_BYTES} bytes)" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=${ACTUAL_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Validation passed: ${APK_SIZE_HR}, SHA-256=${ACTUAL_SHA}"
+
+      - name: Publish GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+          APK_SHA256: ${{ steps.validate.outputs.apk_sha256 }}
+          APK_SIZE: ${{ steps.validate.outputs.apk_size }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="debug-apk-build-${RUN_NUMBER}-${RUN_ATTEMPT}"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "::warning::Release tag ${TAG} already exists; skipping duplicate creation."
+            RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
+          else
+            gh release create "$TAG" \
+              "apk-distribution/app-debug.apk" \
+              --repo "$REPO" \
+              --title "Debug APK Build ${RUN_NUMBER} (Attempt ${RUN_ATTEMPT})" \
+              --notes "Prebuilt Android Debug APK published from \`apk-distribution/app-debug.apk\` (no Gradle build performed in GitHub Actions).\n\n- **Size:** ${APK_SIZE}\n- **SHA-256:** \`${APK_SHA256}\`" \
+              --latest
+            RELEASE_URL="https://github.com/${REPO}/releases/tag/${TAG}"
+          fi
+
+          DIRECT_URL="https://github.com/${REPO}/releases/latest/download/app-debug.apk"
+          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "release_url=${RELEASE_URL}" >> "$GITHUB_OUTPUT"
+          echo "direct_url=${DIRECT_URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Write workflow summary
+        shell: bash
+        run: |
+          {
+            echo "## Android APK Release Published"
+            echo ""
+            echo "| Field | Value |"
+            echo "| :--- | :--- |"
+            echo "| Release Tag | \`${{ steps.release.outputs.release_tag }}\` |"
+            echo "| Asset Filename | \`app-debug.apk\` |"
+            echo "| APK Size | ${{ steps.validate.outputs.apk_size }} |"
+            echo "| SHA-256 Checksum | \`${{ steps.validate.outputs.apk_sha256 }}\` |"
+            echo "| Release Page | ${{ steps.release.outputs.release_url }} |"
+            echo "| Direct APK URL | ${{ steps.release.outputs.direct_url }} |"
+          } >> "$GITHUB_STEP_SUMMARY"

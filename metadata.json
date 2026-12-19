@@ -1,0 +1,6 @@
+{
+  "name": "Maths War Room",
+  "description": "Offline Maharashtra HSC Class 12 Commerce Mathematics & Statistics preparation app with chapter mastery, Formula Vault, offline step-by-step math solver, PYQ arena, mistake notebook, exam planner, and board exam simulator.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

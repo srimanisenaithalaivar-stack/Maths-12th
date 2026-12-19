@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">Maths War Room</string>
+    <string name="app_tagline">Your Mathematics. Your Strategy. Your Marks.</string>
+    <string name="app_subtitle">Maharashtra HSC Class 12 Commerce</string>
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_chapters">Chapters</string>
+    <string name="nav_formulas">Formulas</string>
+    <string name="nav_solver">Solver</string>
+    <string name="nav_pyq">PYQ Arena</string>
+    <string name="nav_performance">Performance</string>
+    <string name="nav_exam_mode">Exam Mode</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_search">Search</string>
+    <string name="cd_bookmark">Toggle bookmark</string>
+    <string name="cd_clear">Clear input</string>
+    <string name="cd_settings">Settings and backup</string>
+    <string name="cd_menu">Open navigation menu</string>
+    <string name="cd_timer">Timer</string>
+    <string name="cd_formula_icon">Formula Vault</string>
+    <string name="cd_solver_icon">Math Solver</string>
+    <string name="cd_mock_exam">Mock exam simulator</string>
+</resources>

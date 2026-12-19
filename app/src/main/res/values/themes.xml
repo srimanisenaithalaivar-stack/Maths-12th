@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MathsWarRoom" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/mwr_bg</item>
+        <item name="android:statusBarColor">@color/mwr_bg</item>
+        <item name="android:navigationBarColor">@color/mwr_bg</item>
+    </style>
+    <style name="Theme.MyApplication" parent="Theme.MathsWarRoom" />
+</resources>
